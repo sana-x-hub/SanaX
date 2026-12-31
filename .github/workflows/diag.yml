@@ -1,0 +1,27 @@
+name: Diagnose build
+on:
+  push:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q SanaX-v0.2.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build and report errors
+        run: |
+          gradle -p SanaX :app:assembleDebug --console=plain > build.log 2>&1 || {
+            msg=$(grep -E "^e: |error:|What went wrong|Execution failed|Could not|AAPT" -A2 build.log | head -14 | tr '\n' ' ')
+            echo "::error::$msg"
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SANA-X-apk-2
+          path: SanaX/app/build/outputs/apk/debug/app-debug.apk
